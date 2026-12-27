@@ -138,7 +138,7 @@ dialog::backdrop{background:rgba(20,48,59,.55)}
 <script>
 (function () {
   'use strict';
-  var ECRAN = '2.1';            // version de l'écran
+  var ECRAN = '2.2';            // version de l'écran
   var SERVEUR = String(window.ADRESSE_GOOGLE || '').trim();
   var CLE = trouverCle();
   var E = null;                 // dernier état reçu du serveur
@@ -454,7 +454,7 @@ dialog::backdrop{background:rgba(20,48,59,.55)}
         (s.decision ? '<span>' + h(s.decision) + '</span>' : '') + '<span class="rang">' + etiquette(s) +
         (s.messages.length ? '<span class="doux">' + pluriel(s.messages.length, 'message') + '</span>' : '') +
         (s.aFaire ? '<span class="appel">Ta réponse est attendue</span>' : '') + '</span></button>';
-    }).join('') + '<button class="btn large" data-a="nouveauSujet">Ajouter un sujet</button>';
+    }).join('') + (E.moi.admin ? '<button class="btn large" data-a="nouveauSujet">Ajouter un sujet</button>' : '<p class="doux">Il manque un sujet ? Demande à ' + organisateur() + ' de l\'ajouter.</p>');
   }
 
   function ecranSujet(s) {

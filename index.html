@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<!-- SÉJOUR SKI - L'écran de l'application, publié sur GitHub Pages. Les données restent dans le Google Sheets (Code.gs). -->
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#14303b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Séjour ski">
+<link rel="icon" type="image/png" href="icone-192.png">
+<link rel="apple-touch-icon" href="icone-180.png">
+<title>Séjour ski</title>
+<script src="config.js"></script>
+<script>
+  // Sur iPhone et iPad, l'icône doit ouvrir le lien personnel : sans manifeste, elle garde l'adresse affichée.
+  window.IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (!window.IOS) document.head.insertAdjacentHTML('beforeend', '<link rel="manifest" href="manifest.webmanifest">');
+</script>
+<style>
+:root{--encre:#14303b;--doux:#4c6570;--neige:#f1f6f8;--carte:#fff;--trait:#cddbe1;--lac:#0b5c8a;--lac-clair:#e2eff6;
+--verte:#1b7a3d;--verte-clair:#e3f3e8;--rouge:#b3261e;--rouge-clair:#fbe9e7;--orange:#8a5000;--orange-clair:#fdf0dc}
+*{box-sizing:border-box}
+body{margin:0;background:var(--neige);color:var(--encre);font:17px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+h1,h2,h3,p,ul,ol{margin:0;padding:0}
+ul,ol{list-style:none}
+h1{font-size:1.45rem;line-height:1.2;letter-spacing:-.01em}
+h2{font-size:1.12rem;line-height:1.3}
+h3{font-size:1rem}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--lac)}
+:focus-visible{outline:3px solid #f0a020;outline-offset:2px}
+.tete{background:var(--encre);color:#fff;padding:18px 18px 0;overflow:hidden}
+.tete .dedans{max-width:1040px;margin:auto}
+.tete p{color:#c9dbe3;font-size:.95rem;margin-top:4px}
+.relief{display:block;width:calc(100% + 36px);height:34px;margin:8px -18px 0}
+main{max-width:1040px;margin:auto;padding:16px 14px 110px}
+.bloc{background:var(--carte);border:1px solid var(--trait);border-radius:14px;padding:16px;margin-bottom:14px}
+.bloc>h2{margin-bottom:10px}
+.doux{color:var(--doux);font-size:.93rem}
+.rang{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.pile>*+*{margin-top:10px}
+.espace{margin-top:14px}
+.btn{min-height:46px;padding:10px 16px;border-radius:10px;border:1.5px solid var(--lac);background:#fff;color:var(--lac);font-weight:600;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+.btn.plein{background:var(--lac);color:#fff}
+.btn.large{width:100%}
+.btn.petit{min-height:40px;padding:6px 12px;font-size:.93rem}
+.btn[disabled]{opacity:.55;cursor:default}
+.lien{background:none;border:0;padding:8px 0;color:var(--lac);text-decoration:underline;min-height:40px;text-align:left}
+.etat{display:inline-flex;align-items:center;gap:7px;font-size:.88rem;font-weight:600;white-space:nowrap}
+.etat::before{content:"";width:13px;height:13px;border-radius:50%;background:var(--lac);flex:none}
+.etat.classement{color:var(--rouge)}.etat.classement::before{background:var(--rouge)}
+.etat.decide{color:var(--verte)}.etat.decide::before{background:var(--verte)}
+.etat.discussion{color:var(--lac)}
+.note{border-radius:10px;padding:10px 12px;font-size:.95rem;background:var(--lac-clair)}
+.note.attention{background:var(--orange-clair);color:#5e3700}
+.note.erreur{background:var(--rouge-clair);color:#7d1610}
+.piste{position:relative;padding-left:34px}
+.piste li{position:relative;padding:0 0 18px}
+.piste li:last-child{padding-bottom:0}
+.piste li::before{content:"";position:absolute;left:-34px;top:5px;width:17px;height:17px;border-radius:50%;background:var(--verte);border:3px solid #fff;box-shadow:0 0 0 1px var(--verte);z-index:1}
+.piste li::after{content:"";position:absolute;left:-26px;top:14px;bottom:-14px;width:2px;background:var(--trait)}
+.piste li:last-child::after{display:none}
+.piste .sujet{color:var(--doux);font-size:.92rem}
+.piste .choix{font-size:1.22rem;font-weight:700;line-height:1.25;overflow-wrap:anywhere}
+.ligne{width:100%;background:#fff;border:1px solid var(--trait);border-radius:12px;padding:13px 14px;text-align:left;display:block;margin-bottom:10px}
+.ligne strong{display:block;font-size:1.05rem;overflow-wrap:anywhere}
+.ligne .rang{margin-top:5px;justify-content:flex-start;gap:6px 14px}
+.appel{background:var(--orange-clair);color:var(--orange);font-weight:600;font-size:.88rem;border-radius:6px;padding:2px 8px}
+.option{border:1.5px solid var(--trait);border-radius:12px;padding:10px;margin-bottom:10px;background:#fff}
+.option .choisir{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;text-align:left;padding:4px;min-height:46px;overflow-wrap:anywhere}
+.numero{flex:none;width:36px;height:36px;border-radius:50%;border:2px dashed #8ba3ad;display:grid;place-items:center;font-weight:700}
+.option.classee{border-color:var(--lac);background:var(--lac-clair)}
+.option.classee .numero{background:var(--lac);color:#fff;border:2px solid var(--lac)}
+.option.bloquee{border-color:var(--rouge);background:var(--rouge-clair)}
+.option.bloquee .choisir{color:var(--doux);text-decoration:line-through}
+.option .bas{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding-left:52px}
+.bascule{min-height:40px;border:1px solid #8ba3ad;background:#fff;border-radius:8px;padding:6px 12px;font-size:.92rem}
+.bascule[aria-pressed=true]{background:var(--rouge);border-color:var(--rouge);color:#fff}
+.puce{padding:9px 0;border-top:1px solid var(--trait);overflow-wrap:anywhere}
+.puce:first-child{border-top:0}
+.puce.rang{flex-wrap:nowrap}
+.puce.rang>:first-child{flex:1;min-width:0}
+.puce.rang>:last-child{flex:none;max-width:48%}
+.message{max-width:88%;background:var(--neige);border-radius:4px 14px 14px 14px;padding:9px 12px;margin-bottom:10px;overflow-wrap:anywhere;white-space:pre-wrap}
+.message.moi{margin-left:auto;background:var(--lac-clair);border-radius:14px 4px 14px 14px}
+.message small{display:block;color:var(--doux);font-size:.84rem;white-space:normal}
+label{display:block;font-weight:600;font-size:.95rem}
+label.case{display:flex;gap:10px;align-items:center;font-weight:400;min-height:44px}
+label.case input{width:22px;height:22px;flex:none}
+input[type=text],input[type=url],textarea,select{width:100%;margin-top:4px;border:1.5px solid #8ba3ad;border-radius:10px;padding:10px 12px;background:#fff;font-size:17px;font-weight:400}
+textarea{min-height:84px;resize:vertical}
+.agenda{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.agenda span{font-size:.8rem;text-align:center;color:var(--doux)}
+.agenda button{min-height:48px;border-radius:9px;border:1.5px solid var(--verte);background:var(--verte-clair);color:#0e4d25;font-weight:600;padding:0}
+.agenda button[aria-pressed=true]{background:var(--rouge);border-color:var(--rouge);color:#fff;text-decoration:line-through}
+.trio{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.trio button{min-height:50px;border-radius:10px;border:1.5px solid #8ba3ad;background:#fff;padding:6px;line-height:1.2}
+.trio button[aria-pressed=true]{background:var(--lac);border-color:var(--lac);color:#fff;font-weight:600}
+.pas{display:flex;align-items:center;gap:12px}
+.pas button{width:48px;height:48px;border-radius:10px;border:1.5px solid var(--lac);background:#fff;color:var(--lac);font-size:1.4rem;line-height:1}
+.pas output{min-width:32px;text-align:center;font-weight:700;font-size:1.2rem}
+nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--trait);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{flex:1;min-height:60px;border:0;background:none;color:var(--doux);font-size:.92rem;font-weight:600;border-top:3px solid transparent}
+nav button[aria-current=page]{color:var(--lac);border-top-color:var(--lac)}
+nav sup{background:var(--rouge);color:#fff;border-radius:9px;padding:1px 6px;font-size:.75rem;margin-left:4px}
+dialog{border:0;border-radius:16px;padding:20px;width:min(460px,calc(100vw - 28px));color:var(--encre)}
+dialog::backdrop{background:rgba(20,48,59,.55)}
+.actions{display:flex;gap:10px;margin-top:18px}
+.actions>*{flex:1}
+#avis{position:fixed;left:14px;right:14px;bottom:calc(78px + env(safe-area-inset-bottom));max-width:520px;margin:auto;background:var(--encre);color:#fff;border-radius:10px;padding:12px 16px;z-index:9;display:none}
+#avis.erreur{background:#8f1d16}
+.occupe{cursor:progress}
+#attente{position:fixed;top:0;left:0;right:0;height:4px;z-index:10;overflow:hidden;display:none;background:#cfe2ec}
+#attente::after{content:"";display:block;width:35%;height:100%;background:#f0a020;animation:glisse 1.1s linear infinite}
+.occupe #attente{display:block}
+@keyframes glisse{from{transform:translateX(-100%)}to{transform:translateX(300%)}}
+.accueil{text-align:center;padding:56px 20px;max-width:520px;margin:auto}
+@media (min-width:860px){
+ main{padding-bottom:40px}
+ nav{position:static;max-width:1040px;margin:14px auto 0;border:1px solid var(--trait);border-radius:12px;overflow:hidden}
+ nav button{min-height:52px}
+ .cote{display:grid;grid-template-columns:3fr 2fr;gap:16px;align-items:start}
+ #avis{bottom:24px}
+}
+@media (prefers-reduced-motion:no-preference){.option,.bascule,.agenda button{transition:background-color .15s,border-color .15s}}
+</style>
+</head>
+<body>
+<div id="app"><div class="accueil"><p>Ouverture du séjour…</p></div></div>
+<dialog id="fenetre"></dialog>
+<div id="attente"></div>
+<div id="avis" role="status" aria-live="polite"></div>
+<script>
+(function () {
+  'use strict';
+  var ECRAN = '2.0';            // version de l'écran
+  var SERVEUR = String(window.ADRESSE_GOOGLE || '').trim();
+  var CLE = trouverCle();
+  var E = null;                 // dernier état reçu du serveur
+  var vue = { ecran: 'sejour', sujet: null };
+  var brouillons = {};          // textes en cours de saisie
+  var bulletin = null;          // vote en préparation
+  var jours = null;             // jours impossibles en préparation
+  var invite = null;            // proposition d'installation d'Android
+  var occupe = false, refus = false;
+  var memoire = '';             // date des informations gardées, tant que le serveur n'a pas répondu
+  var mesure = null;            // durée du dernier échange, affichée en bas de l'historique
+  var app = document.getElementById('app'), fenetre = document.getElementById('fenetre'), avis = document.getElementById('avis');
+
+  /* ---------- outils ---------- */
+  function h(t) {
+    return String(t === undefined || t === null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function euros(n) { return n.toLocaleString('fr-FR', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }) + ' €'; }
+  function quand(iso, heure) {
+    var d = new Date(iso);
+    if (isNaN(d)) return '';
+    var o = { day: 'numeric', month: 'long' };
+    if (heure) { o.hour = '2-digit'; o.minute = '2-digit'; }
+    return d.toLocaleString('fr-FR', o);
+  }
+  function jourLong(iso) {
+    return new Date(iso + 'T12:00:00Z').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+  }
+  function secondes(ms) { return (ms / 1000).toFixed(1).replace('.', ',') + ' s'; }
+  function pluriel(n, mot) { return n + ' ' + mot + (n > 1 ? 's' : ''); }
+  function sujet(id) { return E.sujets.filter(function (s) { return s.id === id; })[0]; }
+  function etiquette(s) {
+    return '<span class="etat ' + s.etat + '">' + { discussion: 'En discussion', classement: 'Vote en cours', decide: 'Décidé' }[s.etat] + '</span>';
+  }
+  var minuterie;
+  function dire(texte, erreur) {
+    clearTimeout(minuterie);
+    avis.textContent = texte;
+    avis.className = erreur ? 'erreur' : '';
+    avis.style.display = 'block';
+    minuterie = setTimeout(function () { avis.style.display = 'none'; }, erreur ? 7000 : 3000);
+  }
+
+  /* ---------- mémoire du téléphone ---------- */
+  // Le préfixe évite tout mélange avec une autre application publiée sur le même compte GitHub.
+  function garder(nom, valeur) {
+    try {
+      if (valeur === null) localStorage.removeItem('sejour-ski:' + nom); else localStorage.setItem('sejour-ski:' + nom, valeur);
+    } catch (e) { /* navigation privée : l'application marche, sans mémoire */ }
+  }
+  function relire(nom) { try { return localStorage.getItem('sejour-ski:' + nom) || ''; } catch (e) { return ''; } }
+  function extraireCle(texte) {
+    var m = /(?:^|[?#&]k=)([a-f0-9]{64})(?![a-f0-9])/i.exec(String(texte).trim());
+    return m ? m[1].toLowerCase() : '';
+  }
+  /** La clé vient du lien personnel, sinon de la dernière ouverture sur cet appareil. */
+  function trouverCle() {
+    var lien = extraireCle(location.hash), connue = relire('cle');
+    // Une icône peut contenir un ancien lien, remplacé depuis par un nouveau.
+    if (lien && !(connue && connue !== lien && relire('refusee') === lien)) {
+      if (lien !== connue) { garder('cle', lien); garder('etat', null); }
+      return lien;
+    }
+    return connue;
+  }
+  function memoriser() { garder('etat', JSON.stringify({ ecran: ECRAN, cle: CLE, date: new Date().toISOString(), etat: E })); }
+  function dernierEtat() {
+    try {
+      var m = JSON.parse(relire('etat'));
+      return m && m.ecran === ECRAN && m.cle === CLE && m.etat ? m : null;
+    } catch (e) { return null; }
+  }
+
+  /* ---------- échanges avec le serveur ---------- */
+  /** Envoie une demande au Google Sheets. Une simple lecture est retentée une fois, jamais une écriture. */
+  function envoyer(action, donnees, reste) {
+    var arret = window.AbortController ? new AbortController() : null;
+    var limite = setTimeout(function () { if (arret) arret.abort(); }, 45000);
+    return fetch(SERVEUR, {
+      method: 'POST', redirect: 'follow', credentials: 'omit', signal: arret ? arret.signal : undefined,
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ cle: CLE, action: action, donnees: donnees || {} })
+    }).then(function (rep) { return rep.text(); }).then(function (texte) {
+      clearTimeout(limite);
+      return JSON.parse(texte);
+    }).catch(function (e) {
+      clearTimeout(limite);
+      if (action === 'etat' && reste) {
+        return new Promise(function (suite) { setTimeout(suite, 1200); }).then(function () { return envoyer(action, donnees, reste - 1); });
+      }
+      throw e;
+    });
+  }
+  function appeler(action, donnees, ok, silencieux, echec) {
+    if (occupe) {
+      // Une mise à jour discrète est en cours : l'action demandée part juste après.
+      if (occupe === 'discret' && !silencieux) setTimeout(function () { appeler(action, donnees, ok, false, echec); }, 250);
+      return;
+    }
+    occupe = silencieux ? 'discret' : 'action';
+    var parti = Date.now();
+    if (!silencieux || memoire) document.body.classList.add('occupe');
+    var boutons = silencieux ? [] : Array.prototype.slice.call(document.querySelectorAll('.btn:not([disabled])'));
+    boutons.forEach(function (b) { b.disabled = true; });
+    function fini() {
+      occupe = false;
+      document.body.classList.remove('occupe');
+      boutons.forEach(function (b) { b.disabled = false; });
+    }
+    envoyer(action, donnees, 1).then(function (r) {
+      fini();
+      if (r && r.ok) memoire = '';
+      if (r) mesure = { total: Date.now() - parti, serveur: r.ms };
+      if (r && r.ok) {
+        E = r.etat;
+        memoriser();
+        if (ok) ok();
+        if (!silencieux || !saisieEnCours()) afficher();
+      } else if (r && r.acces === false) {
+        refus = true;
+        E = null;
+        garder('etat', null);
+        garder('refusee', CLE);
+        if (fenetre.open) fenetre.close();
+        accesRefuse();
+      } else if (!silencieux || !E) {
+        if (echec) echec();
+        erreur((r && r.message) || 'Réponse illisible.');
+      }
+    }, function () {
+      fini();
+      if (echec) echec();
+      if (!silencieux || !E) erreur(action === 'etat' ? 'Connexion impossible. Vérifie le réseau puis réessaie.'
+        : 'Pas de réponse. Vérifie le réseau, puis si ton action a été prise en compte avant de recommencer.');
+      else if (memoire) dire('Hors connexion : informations du ' + quand(memoire, true) + '.', true);
+    });
+  }
+  /** Affiche tout de suite le résultat attendu ; en cas d'échec, revient à l'état précédent. */
+  function toutDeSuite(changer, action, donnees, ok) {
+    if (occupe === 'action') return;
+    var avant = JSON.stringify(E), textes = JSON.stringify(brouillons);
+    changer();
+    afficher();
+    appeler(action, donnees, ok, false, function () {
+      E = JSON.parse(avant);
+      brouillons = JSON.parse(textes);
+      afficher();
+    });
+  }
+  function erreur(message) {
+    if (!E) {
+      app.innerHTML = '<div class="accueil pile"><h1>Le séjour ne s\'ouvre pas</h1><p>' + h(message) + '</p><button class="btn plein" data-a="recharger">Réessayer</button></div>';
+      return;
+    }
+    var zone = fenetre.open && fenetre.querySelector('.retour');
+    if (zone) { zone.textContent = message; zone.hidden = false; } else dire(message, true);
+  }
+  function saisieEnCours() {
+    var a = document.activeElement;
+    return fenetre.open || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
+  }
+  function accesRefuse() {
+    app.innerHTML = '<div class="accueil pile"><h1>Espace réservé aux participants</h1><p>Ouvre l\'application avec le lien personnel reçu sur WhatsApp. S\'il ne marche plus, demande-en un nouveau à la personne qui t\'a invité.</p>' +
+      '<label>Ou colle ton lien ici<input type="text" id="lien-colle" autocomplete="off" autocapitalize="off" spellcheck="false"></label><button class="btn plein" data-a="collerLien">Ouvrir</button></div>';
+  }
+
+  /* ---------- écrans ---------- */
+  function afficher() {
+    if (!E) return;
+    if (vue.sujet && !sujet(vue.sujet)) vue.sujet = null;
+    var aFaire = E.sujets.filter(function (s) { return s.aFaire; }).length;
+    var onglets = [['sejour', 'Séjour'], ['sujets', 'Sujets'], ['groupe', 'Groupe'], ['historique', 'Historique']];
+    var contenu = vue.sujet ? ecranSujet(sujet(vue.sujet)) : { sejour: ecranSejour, sujets: ecranSujets, groupe: ecranGroupe, historique: ecranHistorique }[vue.ecran]();
+    var faits = E.sujets.filter(function (s) { return s.etat === 'decide'; }).length;
+    app.innerHTML =
+      '<header class="tete"><div class="dedans"><h1>' + h(E.nom) + '</h1><p>Bonjour ' + h(E.moi.prenom) + '. ' +
+      faits + ' sujet' + (faits > 1 ? 's' : '') + ' décidé' + (faits > 1 ? 's' : '') + ' sur ' + E.sujets.length + '.</p></div>' +
+      '<svg class="relief" viewBox="0 0 400 34" preserveAspectRatio="none" aria-hidden="true"><path fill="#f1f6f8" d="M0 34V26l38-14 22 9 44-19 30 15 26-8 42 16 38-22 34 19 40-13 36 14 50-18v29z"/></svg></header>' +
+      '<nav aria-label="Navigation">' + onglets.map(function (o) {
+        return '<button data-a="ecran" data-v="' + o[0] + '"' + ((vue.sujet ? 'sujets' : vue.ecran) === o[0] ? ' aria-current="page"' : '') + '>' + o[1] +
+          (o[0] === 'sujets' && aFaire ? '<sup aria-label="' + aFaire + ' réponse(s) attendue(s)">' + aFaire + '</sup>' : '') + '</button>';
+      }).join('') + '</nav><main>' + (vue.ecran === 'sejour' && !vue.sujet ? partieIcone() : '') + contenu + '</main>';
+    Array.prototype.forEach.call(app.querySelectorAll('[data-b]'), function (c) {
+      if (brouillons[c.dataset.b]) c.value = brouillons[c.dataset.b];
+    });
+  }
+
+  /** Propose l'icône sur l'écran d'accueil, tant que l'application est ouverte dans un navigateur mobile. */
+  function partieIcone() {
+    var installee = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+    if (installee || relire('sans-icone') || !(invite || window.IOS)) return '';
+    return '<section class="bloc pile"><h2>Mettre l\'application sur ton écran d\'accueil</h2>' +
+      (window.IOS ? '<p>Touche le bouton Partager du navigateur, puis « Sur l\'écran d\'accueil ».</p>'
+        : '<button class="btn plein large" data-a="installer">Installer l\'application</button>') +
+      '<button class="lien" data-a="sansIcone">Ne plus afficher</button></section>';
+  }
+
+  /** Compte dans le groupe : a dit oui, ou a versé sa part, sans être en liste d'attente ni devoir confirmer. */
+  function vient(p) { return !p.attente && !p.conflit && p.participation !== 'non' && (p.participation === 'oui' || p.verse > 0); }
+  function parPersonne() {
+    var oui = E.groupe.filter(vient).length;
+    var base = oui || E.groupe.filter(function (p) { return p.participation !== 'non' && !p.attente && !p.conflit; }).length || 1;
+    var total = E.couts.reduce(function (t, c) { return t + (c.mode === 'personne' ? c.montant : c.montant / base); }, 0);
+    var possibles = E.groupe.filter(function (p) { return p.participation && p.participation !== 'non' && !p.attente; }).length;
+    var siTous = E.couts.reduce(function (t, c) { return t + (c.mode === 'personne' ? c.montant : c.montant / (possibles || 1)); }, 0);
+    return { total: total, base: base, confirmes: oui, incertains: possibles - oui, siTous: siTous };
+  }
+
+  function chiffresGroupe() {
+    var n = function (v) { return E.groupe.filter(function (p) { return p.participation === v && !p.attente && !p.conflit && !vient(p); }).length; };
+    var viennent = E.groupe.filter(vient);
+    var voitures = viennent.filter(function (p) { return p.places > 0; });
+    return { oui: viennent.length, conflit: E.groupe.filter(function (p) { return p.conflit && !p.attente; }).length, attente: E.groupe.filter(function (p) { return p.attente; }).length, meteo: n('meteo'), peut: n('peutetre'), sans: n(''), voitures: voitures.length,
+      places: voitures.reduce(function (t, p) { return t + p.places; }, 0) };
+  }
+  function phraseVoitures(g) {
+    if (!g.voitures) return 'Aucune voiture proposée pour l\'instant.';
+    var manque = g.oui - g.places;
+    return pluriel(g.voitures, 'voiture') + ', ' + pluriel(g.places, 'place') + ' pour ' + pluriel(g.oui, 'personne') + '. ' +
+      (manque > 0 ? 'Il manque ' + pluriel(manque, 'place') + '.' : 'Tout le monde a une place.');
+  }
+
+  function engagements() {
+    var tous = E.groupe.filter(function (p) { return p.participation !== 'non' && !p.attente && !p.conflit; });
+    var verses = tous.filter(function (p) { return p.verse > 0; });
+    return { tous: tous.length, verses: verses.length, recus: verses.filter(function (p) { return p.recuPar; }).length,
+      somme: verses.reduce(function (t, p) { return t + p.verse; }, 0),
+      reste: tous.filter(function (p) { return !p.verse; }), attente: E.groupe.filter(function (p) { return p.attente; }) };
+  }
+  function phraseEngagement(p) {
+    if (p.verse) return 'A versé ' + euros(p.verse) + (p.recuPar ? ', reçu confirmé par ' + p.recuPar : ', réception à confirmer');
+    return p.participation === 'non' || p.attente || p.conflit ? '' : 'N\'a pas encore versé sa part';
+  }
+  function phraseLimite() {
+    if (!E.limite) return 'La date limite s\'affichera une fois décidés les dates du séjour et le délai d\'engagement.';
+    return 'Date limite pour verser sa part : ' + jourLong(E.limite.date) + (E.limite.passee ? ' (passée)' : '') + '.' +
+      (E.limite.repoussee ? ' Elle a été repoussée pour laisser deux jours après la décision.' : '');
+  }
+  function blocEngagements() {
+    var e = engagements(), noms = function (l) { return l.map(function (p) { return h(p.prenom); }).join(', '); };
+    return '<section class="bloc pile"><h2>Engagements</h2><p' + (E.limite ? ' class="note"' : ' class="doux"') + '>' + phraseLimite() + '</p>' +
+      '<p><strong>' + e.verses + ' sur ' + e.tous + '</strong> ' + (e.verses > 1 ? 'ont' : 'a') + ' versé ' + (e.verses > 1 ? 'leur' : 'sa') + ' part ou un acompte' +
+      (e.verses ? ' : ' + euros(e.somme) + ', ' + pluriel(e.recus, 'versement') + ' confirmé' + (e.recus > 1 ? 's' : '') : '') + '.</p>' +
+      (E.limite && e.reste.length ? '<p>' + (E.limite.passee ? 'Doivent encore verser : ' : 'On attend : ') + noms(e.reste) + '.</p>' : '') +
+      (e.attente.length ? '<p>En liste d\'attente : ' + noms(e.attente) + '.</p>' : '') +
+      (E.limite && E.limite.passee && e.verses && !e.reste.length ? '<p class="note" style="background:var(--verte-clair)">Tout le monde est engagé : vous pouvez réserver pour ' + pluriel(e.verses, 'personne') + '.</p>' : '') +
+      '<button class="lien" data-a="ecran" data-v="groupe">Voir le détail par personne</button></section>';
+  }
+
+  function organisateur() { return E.organisateurs.length ? E.organisateurs.map(h).join(' ou ') : 'l\'organisateur'; }
+  function blocConflit() {
+    var c = E.moi.conflit;
+    return c ? '<section class="bloc pile" style="border-color:var(--rouge)"><h2>Peux-tu venir quand même ?</h2><p>Pour « ' + h(c.titre) + ' », l\'organisateur a retenu <strong>' + h(c.decision) +
+      '</strong>, que tu avais marqué impossible.</p><button class="btn large" data-a="participation" data-v="oui">Oui, je m\'arrange pour venir</button><button class="btn large" data-a="participation" data-v="peutetre">Je ne sais pas encore</button><button class="btn large" data-a="participation" data-v="non">Non, je ne viens pas</button></section>' : '';
+  }
+
+  function ecranSejour() {
+    var decides = E.sujets.filter(function (s) { return s.etat === 'decide'; });
+    var restent = E.sujets.filter(function (s) { return s.etat !== 'decide'; });
+    var moi = E.groupe.filter(function (p) { return p.id === E.moi.id; })[0] || {};
+    var aFaire = E.sujets.filter(function (s) { return s.aFaire; });
+    var g = chiffresGroupe(), c = parPersonne(), html = blocConflit();
+    var aVerser = E.limite && moi.participation !== 'non' && !moi.attente && !moi.conflit && !moi.verse;
+    if ((!moi.participation && !moi.conflit) || aVerser || aFaire.length) {
+      html += '<section class="bloc" style="border-color:#d99a3a"><h2>On attend ta réponse</h2><div class="pile">' +
+        (!moi.participation && !moi.conflit ? '<button class="btn large" data-a="ecran" data-v="groupe">Dire si je viens</button>' : '') +
+        (aVerser ? '<button class="btn large" data-a="ecran" data-v="groupe">Verser ma part ' + (E.limite.passee ? 'dès que possible' : 'jusqu\'au ' + jourLong(E.limite.date)) + '</button>' : '') +
+        aFaire.map(function (s) {
+          return '<button class="btn large" data-a="sujet" data-v="' + s.id + '">' + (s.etat === 'classement' ? 'Voter : ' : 'Indiquer mes jours : ') + h(s.titre) + '</button>';
+        }).join('') + '</div></section>';
+    }
+    html += '<div class="cote"><div><section class="bloc"><h2>Ce qui est décidé</h2>' +
+      (decides.length ? '<ul class="piste">' + decides.map(function (s) {
+        return '<li><p class="sujet">' + h(s.titre) + '</p><p class="choix">' + h(s.decision) + '</p>' +
+          (s.reserve ? '<p><span class="appel">' + h(s.reserve) + '</span></p>' : '') +
+          (s.secours ? '<p class="doux">En secours : ' + h(s.secours) + '</p>' : '') +
+          '<button class="lien" data-a="sujet" data-v="' + s.id + '">Décidé le ' + quand(s.decideLe) + ', voir le détail</button></li>';
+      }).join('') + '</ul>' : '<p class="doux">Rien n\'est encore décidé. Les choix du groupe s\'afficheront ici.</p>') +
+      '<a class="btn large espace" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(texteFiche(decides, restent, g, c)) + '">Envoyer la fiche sur WhatsApp</a></section></div><div>' +
+      '<section class="bloc"><h2>Reste à décider</h2>' + (restent.length ? '<ul>' + restent.map(function (s) {
+        return '<li class="puce rang"><button class="lien" data-a="sujet" data-v="' + s.id + '">' + h(s.titre) + '</button>' + etiquette(s) + '</li>';
+      }).join('') + '</ul>' : '<p>Tout est décidé.</p>') + '</section>' +
+      '<section class="bloc"><h2>Participants et voitures</h2><p>' + pluriel(g.oui, 'personne') + ' confirmée' + (g.oui > 1 ? 's' : '') +
+      (g.meteo ? ', ' + g.meteo + ' selon la météo' : '') + (g.peut ? ', ' + g.peut + ' peut-être' : '') + (g.sans ? ', ' + g.sans + ' sans réponse' : '') + (g.conflit ? ', ' + g.conflit + ' à confirmer' : '') + (g.attente ? ', ' + g.attente + ' en liste d\'attente' : '') + '.</p><p>' + phraseVoitures(g) + '</p></section>' + blocEngagements() +
+      blocBudget(c) + '</div></div>';
+    return html;
+  }
+
+  function blocBudget(c) {
+    return '<section class="bloc"><h2>Budget prévu</h2>' + (E.couts.length ?
+      '<p><strong style="font-size:1.3rem">' + euros(c.total) + '</strong> par personne</p><p class="doux">Les dépenses au total sont partagées entre ' +
+      pluriel(c.base, 'personne') + (c.confirmes ? ' confirmée' + (c.confirmes > 1 ? 's' : '') : ' (aucune confirmation pour l\'instant)') + '.' +
+      (c.confirmes && c.incertains && c.siTous !== c.total ? ' Ce serait ' + euros(c.siTous) + ' si les indécis viennent aussi.' : '') + '</p><ul>' +
+      E.couts.map(function (x) {
+        return '<li class="puce"><div class="rang"><span>' + h(x.poste) + '</span><strong>' + euros(x.montant) + (x.mode === 'personne' ? ' / pers.' : '') + '</strong></div>' +
+          '<div class="rang"><span class="doux">' + (x.definitif ? 'Définitif' : 'Estimé') + ', par ' + h(x.auteur) + '</span><button class="lien" data-a="cout" data-v="' + x.id + '" aria-label="Modifier ' + h(x.poste) + '">Modifier</button></div></li>';
+      }).join('') + '</ul>' : '<p class="doux">Ajoutez l\'hébergement, le carburant, les péages, les forfaits… L\'application calcule la part de chacun.</p>') +
+      '<button class="btn large espace" data-a="cout">Ajouter une dépense</button></section>';
+  }
+
+  function texteFiche(decides, restent, g, c) {
+    return '*' + E.nom + '*\n\n' + (decides.length ? 'Décidé :\n' + decides.map(function (s) {
+      return '- ' + s.titre + ' : ' + s.decision + (s.reserve ? ' (' + s.reserve.charAt(0).toLowerCase() + s.reserve.slice(1) + ')' : '');
+    }).join('\n') + '\n\n' : '') + (restent.length ? 'Reste à décider :\n' + restent.map(function (s) { return '- ' + s.titre; }).join('\n') + '\n\n' : '') +
+      pluriel(g.oui, 'personne') + ' confirmée' + (g.oui > 1 ? 's' : '') + '. ' + phraseVoitures(g) +
+      (E.limite ? '\n' + phraseLimite() : '') + (engagements().verses ? '\nVersements : ' + engagements().verses + ' sur ' + engagements().tous + '.' : '') +
+      (E.couts.length ? '\nBudget prévu : ' + euros(c.total) + ' par personne.' : '') + '\n\nPour répondre, ouvre ton lien personnel.';
+  }
+
+  function ecranSujets() {
+    return E.sujets.map(function (s) {
+      return '<button class="ligne" data-a="sujet" data-v="' + s.id + '"><strong>' + h(s.titre) + '</strong>' +
+        (s.decision ? '<span>' + h(s.decision) + '</span>' : '') + '<span class="rang">' + etiquette(s) +
+        (s.messages.length ? '<span class="doux">' + pluriel(s.messages.length, 'message') + '</span>' : '') +
+        (s.aFaire ? '<span class="appel">Ta réponse est attendue</span>' : '') + '</span></button>';
+    }).join('') + '<button class="btn large" data-a="nouveauSujet">Ajouter un sujet</button>';
+  }
+
+  function ecranSujet(s) {
+    var haut = '<button class="lien" data-a="ecran" data-v="sujets">Retour aux sujets</button><section class="bloc pile"><div class="rang"><h2 style="font-size:1.3rem">' + h(s.titre) + '</h2>' + etiquette(s) + '</div>' +
+      (s.question ? '<p>' + h(s.question) + '</p>' : '');
+    var corps;
+    if (s.etat === 'decide') corps = partieDecision(s);
+    else if (s.etat === 'classement') corps = partieVote(s);
+    else corps = partieDiscussion(s);
+    var fil = '<section class="bloc"><h2>Discussion</h2>' + (s.messages.length ? s.messages.map(function (m) {
+      return '<div class="message' + (m.moi ? ' moi' : '') + '"><small>' + (m.moi ? 'Moi' : h(m.auteur)) + ', ' + quand(m.date, true) + '</small>' + h(m.texte) + '</div>';
+    }).join('') : '<p class="doux">Personne n\'a encore écrit. Lance l\'échange.</p>') +
+      '<label class="espace">Ton message<textarea data-b="msg-' + s.id + '" maxlength="1500"></textarea></label>' +
+      '<button class="btn plein large espace" data-a="message" data-v="' + s.id + '">Envoyer</button></section>';
+    return haut + corps + (s.etat === 'discussion' ? '</div><div>' + fil + '</div></div>' : fil);
+  }
+
+  function partieDecision(s) {
+    return '<p style="font-size:1.35rem;font-weight:700;overflow-wrap:anywhere">' + h(s.decision) + '</p>' +
+      (s.arbitrage ? '<p class="note">' + h(s.arbitrage) + '</p>' : '') +
+      (s.reserve ? '<p class="note attention">' + h(s.reserve) + '</p>' + (E.moi.admin ? '<button class="btn large" data-a="leverReserve" data-v="' + s.id + '">Lever la réserve</button>' : '') : '') +
+      (s.secours ? '<p>Choix de secours : <strong>' + h(s.secours) + '</strong></p>' + (E.moi.admin ? '<button class="btn large" data-a="secours" data-v="' + s.id + '">Passer au choix de secours</button>' : '') : '') +
+      '<p class="doux">Décidé le ' + quand(s.decideLe, true) + '.</p>' +
+      (E.moi.admin ? '<button class="lien" data-a="rouvrir" data-v="' + s.id + '">Remettre ce sujet en discussion</button>' : '<p class="doux">Pour revoir ce choix, écris-le dans la discussion : seul ' + organisateur() + ' peut le rouvrir.</p>') + '</section>' + partieResultat(s);
+  }
+
+  function partieResultat(s) {
+    if (!s.resultat) return '';
+    return '<section class="bloc"><h2>Résultat du ' + (s.etat === 'decide' ? 'vote' : 'dernier vote') + '</h2><p class="doux">' + pluriel(s.resultat.votants, 'réponse') + '. Plus une option est bien classée, plus elle a de points.</p><ul>' +
+      s.resultat.lignes.map(function (l) {
+        return '<li class="puce rang"><span>' + h(l.libelle) + '</span>' + (l.impossibles ? '<span style="color:var(--rouge)">Impossible pour ' + pluriel(l.impossibles, 'personne') + '</span>'
+          : '<strong>' + String(l.points).replace('.', ',') + ' point' + (l.points >= 2 ? 's' : '') + '</strong>') + '</li>';
+      }).join('') + '</ul></section>';
+  }
+
+  function prevenir(texte) {
+    return '<a class="btn large" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(texte + '\n\nOuvre ton lien personnel pour répondre.') + '">Prévenir le groupe sur WhatsApp</a>';
+  }
+
+  function partieVote(s) {
+    if (!bulletin || bulletin.sujet !== s.id || bulletin.tour !== s.tour) {
+      bulletin = { sujet: s.id, tour: s.tour, classement: s.monVote ? s.monVote.classement.slice() : [], impossibles: s.monVote ? s.monVote.impossibles.slice() : [] };
+    }
+    var html = '<p class="note">' + (s.echeance ? 'Vote ouvert jusqu\'au ' + quand(s.echeance, true) + ', ou dès que tout le monde a répondu.' : 'Le vote se termine quand tout le monde a répondu.') + '</p>';
+    if (E.moi.attendu) {
+      html += '<p>' + (s.options.length > 1 ? 'Touche les options dans ton ordre de préférence. ' : 'Touche l\'option si elle te convient. ') +
+        'Marque « Impossible pour moi » seulement ce qui t\'empêcherait de venir.</p></section><section aria-label="Mon vote">' + s.options.map(function (o) {
+          var rang = bulletin.classement.indexOf(o.id), bloquee = bulletin.impossibles.indexOf(o.id) >= 0;
+          return '<div class="option' + (bloquee ? ' bloquee' : rang >= 0 ? ' classee' : '') + '"><button class="choisir" data-a="classer" data-v="' + o.id + '" aria-pressed="' + (rang >= 0) + '">' +
+            '<span class="numero">' + (bloquee ? '×' : rang >= 0 ? rang + 1 : '') + '</span><span>' + h(o.libelle) + '</span></button><div class="bas">' +
+            (o.lien ? '<a target="_blank" rel="noopener noreferrer" href="' + h(o.lien) + '">Voir le lien</a>' : '<span></span>') +
+            '<button class="bascule" data-a="bloquer" data-v="' + o.id + '" aria-pressed="' + bloquee + '">Impossible pour moi</button></div></div>';
+        }).join('') + '<button class="btn plein large" data-a="voter" data-v="' + s.id + '">' + (s.monVote ? 'Modifier mon vote' : 'Enregistrer mon vote') + '</button>' +
+        (s.monVote ? '<p class="note espace">Ton vote est enregistré. Tu peux le modifier jusqu\'à la fin.</p>' : '<p class="doux espace">Une option laissée sans numéro te convient, sans préférence.</p>') + '</section>';
+    } else html += '<p>Tu ne participes pas au vote, car tu ne viens pas, tu es en liste d\'attente ou tu n\'as pas encore confirmé ta venue.</p></section>';
+    return html + '<section class="bloc pile espace"><p>' + pluriel(s.votants, 'réponse') + ' reçue' + (s.votants > 1 ? 's' : '') + '.' +
+      (s.manquants.length ? ' On attend : ' + s.manquants.map(h).join(', ') + '.' : '') + '</p>' +
+      prevenir('Vote en cours pour notre séjour : « ' + s.titre + ' ».' + (s.manquants.length ? ' On attend : ' + s.manquants.join(', ') + '.' : '')) +
+      (E.moi.admin ? '<button class="lien" data-a="rouvrir" data-v="' + s.id + '">Arrêter le vote et revenir en discussion</button>' : '') + '</section>';
+  }
+
+  function partieDiscussion(s) {
+    var html = (s.info ? '<p class="note attention">' + h(s.info) + '</p>' : '') + '</section><div class="cote"><div>';
+    if (s.type === 'dates') html += partieDates();
+    else {
+      html += '<section class="bloc"><h2>Options proposées</h2>' + (s.options.length ? '<ul>' + s.options.map(function (o) {
+        return '<li class="puce rang"><span>' + h(o.libelle) + (o.lien ? '<br><a target="_blank" rel="noopener noreferrer" href="' + h(o.lien) + '">Voir le lien</a>' : '') +
+          (o.auteur ? '<br><span class="doux">Proposé par ' + h(o.auteur) + '</span>' : '') + '</span><button class="lien" data-a="retirerOption" data-s="' + s.id + '" data-v="' + o.id + '" aria-label="Retirer ' + h(o.libelle) + '">Retirer</button></li>';
+      }).join('') + '</ul>' : '<p class="doux">Aucune option pour l\'instant.</p>') +
+        '<button class="btn large espace" data-a="option" data-v="' + s.id + '">Ajouter une option</button></section>';
+    }
+    var duree = s.essentiel ? 'Ce sujet est essentiel : il faudra la réponse de tout le monde.' : 'Il durera 48 h au maximum.';
+    if (E.moi.admin) {
+      html += '<section class="bloc pile"><h2>Prêts à décider ?</h2><p class="doux">Lance le vote quand chacun a pu s\'exprimer. ' + duree + '</p>' +
+        (s.egalite ? '<button class="btn plein large" data-a="lancer" data-f="1" data-v="' + s.id + '">Départager les options à égalité</button>' : '') +
+        '<button class="btn ' + (s.egalite ? '' : 'plein ') + 'large" data-a="lancer" data-v="' + s.id + '">Lancer le vote' + (s.egalite ? ' sur toutes les options' : '') + '</button></section>';
+      if (s.candidats.length) {
+        html += '<section class="bloc"><h2>Trancher sans accord de tous</h2><p class="doux">À utiliser quand la discussion n\'aboutit pas. Les choix qui écartent le moins de monde sont en premier. Les personnes concernées devront dire si elles viennent quand même.' + (s.type === 'dates' ? '' : ' Les prénoms ne sont visibles que par toi.') + '</p><ul>' +
+          s.candidats.map(function (c, i) {
+            return '<li class="puce rang"><span><strong>' + h(c.libelle) + '</strong><br><span class="doux">' + (c.bloques.length ? 'Impossible pour ' + c.bloques.map(h).join(', ') : 'Possible pour tous ceux qui ont répondu') +
+              '</span></span><button class="btn petit" data-a="trancher" data-s="' + s.id + '" data-v="' + i + '" aria-label="Retenir ' + h(c.libelle) + '">Retenir</button></li>';
+          }).join('') + '</ul></section>';
+      }
+    } else {
+      html += '<section class="bloc"><h2>Et ensuite ?</h2><p class="doux">Donne ton avis dans la discussion. Quand chacun a pu s\'exprimer, ' + organisateur() + ' lance le vote. ' + duree + '</p></section>';
+    }
+    return html + partieResultat(s);
+  }
+
+  function partieDates() {
+    var d = E.dates;
+    if (!d) return '';
+    if (d.erreur) return '<section class="bloc"><p class="note erreur">' + h(d.erreur) + '</p></section>';
+    if (!jours) jours = d.miens.slice();
+    var agenda = '', mois = '';
+    d.jours.forEach(function (j) {
+      var x = new Date(j + 'T12:00:00Z'), m = x.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+      if (m !== mois) {
+        agenda += (mois ? '</div>' : '') + '<h3 class="espace" style="text-transform:capitalize;margin-bottom:6px">' + m + '</h3><div class="agenda">' +
+          ['lun', 'mar', 'mer', 'jeu', 'ven', 'sam', 'dim'].map(function (n) { return '<span>' + n + '</span>'; }).join('');
+        for (var i = 0; i < (x.getUTCDay() + 6) % 7; i++) agenda += '<i></i>';
+        mois = m;
+      }
+      agenda += '<button data-a="jour" data-v="' + j + '" aria-pressed="' + (jours.indexOf(j) >= 0) + '" aria-label="' +
+        x.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }) + ', impossible">' + x.getUTCDate() + '</button>';
+    });
+    agenda += '</div>';
+    var ok = d.creneaux.filter(function (c) { return !c.bloques.length; }), non = d.creneaux.filter(function (c) { return c.bloques.length; });
+    return (E.moi.attendu ? '<section class="bloc"><h2>Mes jours impossibles</h2><p class="doux">Touche les jours où tu ne peux pas être là. Ils passent en rouge.</p>' + agenda +
+      '<button class="btn plein large espace" data-a="dispos">' + (jours.length ? 'Enregistrer : ' + pluriel(jours.length, 'jour') + ' impossible' + (jours.length > 1 ? 's' : '') : 'Enregistrer : tout me convient') + '</button>' +
+      (d.repondu ? '<p class="doux espace">Ta réponse est enregistrée, tu peux la modifier.</p>' : '') + '</section>' : '') +
+      '<section class="bloc"><h2>Créneaux possibles pour tous</h2>' +
+      (d.manquants.length ? '<p class="note attention">Pas encore répondu : ' + d.manquants.map(h).join(', ') + '.</p>' : '') +
+      (ok.length ? '<ul>' + ok.map(function (c) { return '<li class="puce" style="color:var(--verte);font-weight:600">' + h(c.libelle) + '</li>'; }).join('') + '</ul>'
+        : '<p class="espace">Aucun créneau ne convient à tout le monde pour l\'instant.</p>') +
+      (non.length ? '<details class="espace"><summary>' + pluriel(non.length, 'créneau').replace('créneaus', 'créneaux') + ' écarté' + (non.length > 1 ? 's' : '') + '</summary><ul>' + non.map(function (c) {
+        return '<li class="puce">' + h(c.libelle) + '<br><span class="doux">Impossible pour ' + c.bloques.map(h).join(', ') + '</span></li>';
+      }).join('') + '</ul></details>' : '') + '</section>';
+  }
+
+  function ecranGroupe() {
+    var moi = E.groupe.filter(function (p) { return p.id === E.moi.id; })[0], g = chiffresGroupe();
+    var mots = { oui: 'Je viens', meteo: 'Je viens si la météo est bonne', peutetre: 'Peut-être', non: 'Je ne viens pas' };
+    return blocConflit() + '<div class="cote"><div><section class="bloc"><h2>Ma participation</h2><div class="trio">' + Object.keys(mots).map(function (k) {
+      return '<button data-a="participation" data-v="' + k + '" aria-pressed="' + (moi.participation === k && !moi.conflit) + '">' + mots[k] + '</button>';
+    }).join('') + '</div></section>' + (moi.participation !== 'non' || moi.verse ? '<section class="bloc pile"><h2>Mon engagement</h2>' +
+      '<p>' + phraseLimite() + '</p>' + (moi.attente ? '<p class="note attention">Tu es en liste d\'attente : tu n\'as rien versé avant la date limite. S\'il reste une place, l\'organisateur ou une personne engagée peut te la redonner.</p>'
+        : '<p class="doux">Verser un acompte ou ta part confirme ta venue. Sans versement à cette date, tu passes en liste d\'attente.</p>') +
+      '<p>' + (moi.verse ? h(phraseEngagement(moi)) + '.' : 'Tu n\'as encore rien versé.') + '</p>' + (moi.attente ? '' : '<button class="btn large" data-a="versement">' + (moi.verse ? 'Modifier mon versement' : 'Déclarer un versement') + '</button>') + '</section>' : '') +
+      '<section class="bloc pile"><h2>Ma voiture</h2><p class="doux">Nombre total de places, conducteur compris. Laisse 0 si tu ne prends pas ta voiture.</p>' +
+      '<div class="pas"><button data-a="places" data-v="-1" aria-label="Une place de moins">−</button><output id="places">' + moi.places + '</output><button data-a="places" data-v="1" aria-label="Une place de plus">+</button></div>' +
+      '<label class="case"><input type="checkbox" id="equipee"' + (moi.equipee ? ' checked' : '') + '> Pneus hiver, ou chaînes ou chaussettes à neige à bord</label>' +
+      '<button class="btn plein large" data-a="voiture">Enregistrer ma voiture</button></section></div><div><section class="bloc"><h2>Le groupe</h2><p>' + phraseVoitures(g) + '</p><ul class="espace">' +
+      E.groupe.map(function (p) {
+        return '<li class="puce"><div class="rang"><strong>' + h(p.prenom) + '</strong><span>' + (p.attente ? '<span class="appel">Liste d\'attente</span>' : p.conflit ? '<span class="appel">À confirmer</span>' : { oui: 'Vient', meteo: 'Selon la météo', peutetre: 'Peut-être', non: 'Ne vient pas' }[p.participation] || '<span class="doux">Sans réponse</span>') + '</span></div>' +
+          (p.places ? '<span class="doux">Voiture de ' + pluriel(p.places, 'place') + ', ' + (p.equipee ? 'équipée pour la neige' : 'équipement neige à prévoir') + '</span>' : '') +
+          (phraseEngagement(p) ? '<p class="doux">' + h(phraseEngagement(p)) + '</p>' : '') +
+          (p.verse && !p.recuPar && p.id !== E.moi.id ? '<button class="lien" data-a="recu" data-v="' + p.id + '" aria-label="Confirmer le versement de ' + h(p.prenom) + '">Confirmer la réception</button>' : '') +
+          (p.attente && (moi.verse || E.moi.admin) ? '<button class="lien" data-a="admettre" data-v="' + p.id + '">Redonner une place à ' + h(p.prenom) + '</button>' : '') + '</li>';
+      }).join('') + '</ul></section></div></div>';
+  }
+
+  function ecranHistorique() {
+    return '<section class="bloc"><h2>Tout ce qui a changé</h2>' + (E.historique.length ? '<ul>' + E.historique.map(function (x) {
+      return '<li class="puce"><strong>' + h(x.sujet) + ' : ' + h(x.evenement.charAt(0).toLowerCase() + x.evenement.slice(1)) + '</strong>' + (x.detail ? '<br>' + h(x.detail) : '') +
+        '<br><span class="doux">' + h(x.qui) + ', ' + quand(x.date, true) + '</span></li>';
+    }).join('') + '</ul>' : '<p class="doux">Rien pour l\'instant.</p>') + '</section><p class="doux">Version ' + ECRAN + ' (données ' + h(E.version) + ')' +
+      (mesure ? '. Dernier échange : ' + secondes(mesure.total) + ', dont ' + secondes(mesure.serveur) + ' de calcul.' : '.') + '</p>';
+  }
+
+  /* ---------- fenêtres ---------- */
+  function ouvrir(titre, champs, bouton, action) {
+    fenetre.innerHTML = '<form class="pile"><h2>' + titre + '</h2>' + champs + '<p class="note erreur retour" role="alert" hidden></p><div class="actions"><button type="button" class="btn" data-a="fermer">Annuler</button><button type="submit" class="btn plein">' + bouton + '</button></div></form>';
+    fenetre.querySelector('form').onsubmit = function (ev) {
+      ev.preventDefault();
+      fenetre.querySelector('.retour').hidden = true;
+      action(new FormData(ev.target));
+    };
+    fenetre.showModal();
+  }
+  function fermerEtDire(t) { return function () { fenetre.close(); dire(t); }; }
+  function demanderMotif(titre, texte, bouton, action) {
+    ouvrir(titre, '<p>' + texte + '</p><label>Pourquoi ?<input type="text" name="motif" maxlength="300" required></label>', bouton, action);
+  }
+
+  /* ---------- actions ---------- */
+  var actions = {
+    recharger: function () { appeler('etat'); },
+    collerLien: function () {
+      var cle = extraireCle(document.getElementById('lien-colle').value);
+      if (!cle) return dire('Ce n\'est pas un lien personnel complet.', true);
+      if (extraireCle(location.hash) !== cle) garder('refusee', extraireCle(location.hash) || null);
+      CLE = cle;
+      garder('cle', cle);
+      history.replaceState(null, '', '#k=' + cle);
+      refus = false;
+      appeler('etat');
+    },
+    installer: function () {
+      if (!invite) return;
+      invite.prompt();
+      invite = null;
+      afficher();
+    },
+    sansIcone: function () { garder('sans-icone', 'oui'); afficher(); },
+    ecran: function (v) { vue = { ecran: v, sujet: null }; afficher(); scrollTo(0, 0); },
+    sujet: function (v) { vue.sujet = v; vue.ecran = 'sujets'; afficher(); scrollTo(0, 0); },
+    fermer: function () { fenetre.close(); },
+    message: function (v) {
+      var t = (brouillons['msg-' + v] || '').trim();
+      if (!t) return dire('Écris d\'abord ton message.', true);
+      toutDeSuite(function () {
+        delete brouillons['msg-' + v];
+        sujet(v).messages.push({ id: '', auteur: E.moi.prenom, moi: true, texte: t, date: new Date().toISOString() });
+      }, 'message', { sujetId: v, texte: t }, null);
+    },
+    option: function (v) {
+      if (sujet(v).type === 'engagement') {
+        ouvrir('Ajouter un délai', '<label>Nombre de jours avant le départ<input type="text" inputmode="numeric" name="libelle" maxlength="2" required></label>', 'Ajouter', function (f) {
+          appeler('option', { sujetId: v, libelle: f.get('libelle'), lien: '' }, fermerEtDire('Délai ajouté.'));
+        });
+        return;
+      }
+      ouvrir('Ajouter une option', '<label>Option<input type="text" name="libelle" maxlength="160" required placeholder="Ex. : Appartement 8 couchages, 640 €"></label><label>Lien, si tu en as un<input type="url" name="lien" maxlength="500" placeholder="https://"></label>', 'Ajouter', function (f) {
+        appeler('option', { sujetId: v, libelle: f.get('libelle'), lien: f.get('lien') }, fermerEtDire('Option ajoutée.'));
+      });
+    },
+    retirerOption: function (v, b) {
+      var o = sujet(b.dataset.s).options.filter(function (x) { return x.id === v; })[0];
+      ouvrir('Retirer cette option ?', '<p>' + h(o.libelle) + '</p>', 'Retirer', function () {
+        appeler('retirerOption', { sujetId: b.dataset.s, optionId: v }, fermerEtDire('Option retirée.'));
+      });
+    },
+    lancer: function (v, b) {
+      var s = sujet(v), n = s.options.length, manque = s.type === 'dates' && E.dates && E.dates.manquants ? E.dates.manquants : [];
+      ouvrir('Lancer le vote ?', '<p>' + (b.dataset.f ? 'Seules les options à égalité seront proposées.' : s.type === 'dates' ? 'Le groupe classera les créneaux possibles pour tous.' : 'Le groupe classera ' + (n > 1 ? 'les ' + n + ' options' : 'l\'option') + '. La liste ne changera plus pendant le vote.') + '</p>' +
+        (manque.length ? '<p class="note attention">Pas encore répondu : ' + manque.map(h).join(', ') + '. Leurs jours impossibles ne sont pas pris en compte.</p>' : ''), 'Lancer', function () {
+          appeler('lancer', { sujetId: v, finalistes: Boolean(b.dataset.f) }, fermerEtDire('Le vote est lancé.'));
+        });
+    },
+    trancher: function (v, b) {
+      var s = sujet(b.dataset.s), c = s.candidats[Number(v)];
+      demanderMotif('Retenir ce choix ?', '<strong>' + h(c.libelle) + '</strong>' + (c.bloques.length ? '<br>Impossible pour ' + c.bloques.map(h).join(', ') + '. L\'application leur demandera si leur venue reste possible.' : '') + '<br>Ton explication sera visible de tout le groupe.', 'Retenir', function (f) {
+        appeler('trancher', { sujetId: s.id, libelle: c.libelle, bloques: c.bloques.length, motif: f.get('motif') }, fermerEtDire('Le choix est retenu.'));
+      });
+    },
+    classer: function (v) {
+      var i = bulletin.classement.indexOf(v), k = bulletin.impossibles.indexOf(v);
+      if (k >= 0) bulletin.impossibles.splice(k, 1);
+      if (i >= 0) bulletin.classement.splice(i, 1); else bulletin.classement.push(v);
+      garderFocus('classer', v);
+    },
+    bloquer: function (v) {
+      var i = bulletin.classement.indexOf(v), k = bulletin.impossibles.indexOf(v);
+      if (k >= 0) bulletin.impossibles.splice(k, 1);
+      else { bulletin.impossibles.push(v); if (i >= 0) bulletin.classement.splice(i, 1); }
+      garderFocus('bloquer', v);
+    },
+    voter: function (v) {
+      var envoi = { sujetId: v, tour: bulletin.tour, classement: bulletin.classement, impossibles: bulletin.impossibles };
+      appeler('voter', envoi, function () { bulletin = null; dire('Vote enregistré.'); });
+    },
+    jour: function (v) {
+      var i = jours.indexOf(v);
+      if (i >= 0) jours.splice(i, 1); else jours.push(v);
+      garderFocus('jour', v);
+    },
+    dispos: function () { appeler('dispos', { jours: jours }, function () { jours = null; dire('Tes jours sont enregistrés.'); }); },
+    rouvrir: function (v) {
+      demanderMotif('Remettre en discussion ?', 'Le groupe verra ton explication. ' + (sujet(v).etat === 'decide' ? 'La décision actuelle restera dans l\'historique.' : 'Les votes déjà reçus seront abandonnés.'), 'Remettre en discussion', function (f) {
+        appeler('rouvrir', { sujetId: v, motif: f.get('motif') }, fermerEtDire('Le sujet est de nouveau en discussion.'));
+      });
+    },
+    leverReserve: function (v) {
+      ouvrir('Lever la réserve ?', '<p>« ' + h(sujet(v).decision) + ' » deviendra un choix confirmé.</p>', 'Confirmer', function () {
+        appeler('leverReserve', { sujetId: v }, fermerEtDire('Choix confirmé.'));
+      });
+    },
+    secours: function (v) {
+      var s = sujet(v);
+      demanderMotif('Passer au choix de secours ?', '« ' + h(s.secours) + ' » remplacera « ' + h(s.decision) + ' ».', 'Changer', function (f) {
+        appeler('secours', { sujetId: v, attendu: s.decision, motif: f.get('motif') }, fermerEtDire('Le choix de secours est retenu.'));
+      });
+    },
+    nouveauSujet: function () {
+      ouvrir('Ajouter un sujet', '<label>Titre<input type="text" name="titre" maxlength="80" required></label><label>Question posée au groupe<input type="text" name="question" maxlength="300"></label><label class="case"><input type="checkbox" name="essentiel"> Essentiel : attendre la réponse de tout le monde</label>', 'Ajouter', function (f) {
+        appeler('nouveauSujet', { titre: f.get('titre'), question: f.get('question'), essentiel: Boolean(f.get('essentiel')) }, fermerEtDire('Sujet ajouté.'));
+      });
+    },
+    participation: function (v) {
+      toutDeSuite(function () {
+        E.groupe.forEach(function (p) { if (p.id === E.moi.id) { p.participation = v; p.conflit = false; } });
+        E.moi.conflit = null;
+      }, 'participation', { valeur: v }, function () { dire('Réponse enregistrée.'); });
+    },
+    admettre: function (v) {
+      var p = E.groupe.filter(function (x) { return x.id === v; })[0];
+      ouvrir('Redonner une place ?', '<p>Vérifie d\'abord qu\'il reste un couchage et une place en voiture. ' + h(p.prenom) + ' comptera de nouveau dans le groupe et devra verser sa part.</p>', 'Redonner une place', function () {
+        appeler('admettre', { id: v }, fermerEtDire('La place est redonnée.'));
+      });
+    },
+    versement: function () {
+      var moi = E.groupe.filter(function (p) { return p.id === E.moi.id; })[0];
+      ouvrir('Mon versement', '<p class="doux">L\'application ne transfère pas d\'argent. Indique ici ce que tu as déjà payé à la personne qui réserve.</p><label>Total versé en euros<input type="text" inputmode="decimal" name="montant" required value="' + (moi.verse ? String(moi.verse).replace('.', ',') : '') + '"></label>', 'Enregistrer', function (f) {
+        appeler('versement', { montant: f.get('montant') }, fermerEtDire('Versement enregistré.'));
+      });
+    },
+    recu: function (v) {
+      var p = E.groupe.filter(function (x) { return x.id === v; })[0];
+      ouvrir('Confirmer la réception ?', '<p>Tu confirmes que ' + euros(p.verse) + ' ont bien été reçus de ' + h(p.prenom) + '. Seule la personne qui a encaissé devrait le faire.</p>', 'Confirmer', function () {
+        appeler('recu', { id: v, montant: p.verse }, fermerEtDire('Réception confirmée.'));
+      });
+    },
+    places: function (v) {
+      var o = document.getElementById('places');
+      o.textContent = Math.max(0, Math.min(9, Number(o.textContent) + Number(v)));
+    },
+    voiture: function () {
+      appeler('voiture', { places: Number(document.getElementById('places').textContent), equipee: document.getElementById('equipee').checked }, function () { dire('Voiture enregistrée.'); });
+    },
+    cout: function (v) {
+      var c = E.couts.filter(function (x) { return x.id === v; })[0] || { poste: '', montant: '', mode: 'total', definitif: false };
+      ouvrir(v ? 'Modifier la dépense' : 'Ajouter une dépense', '<label>Dépense<input type="text" name="poste" maxlength="80" required value="' + h(c.poste) + '" placeholder="Ex. : Hébergement"></label>' +
+        '<label>Montant en euros<input type="text" inputmode="decimal" name="montant" required value="' + h(String(c.montant).replace('.', ',')) + '"></label>' +
+        '<label>Ce montant est<select name="mode"><option value="total">pour tout le groupe</option><option value="personne"' + (c.mode === 'personne' ? ' selected' : '') + '>par personne</option></select></label>' +
+        '<label class="case"><input type="checkbox" name="definitif"' + (c.definitif ? ' checked' : '') + '> Montant définitif</label>' +
+        (v ? '<button type="button" class="lien" data-a="retirerCout" data-v="' + v + '">Retirer cette dépense</button>' : ''), 'Enregistrer', function (f) {
+          appeler('cout', { id: v || '', poste: f.get('poste'), montant: f.get('montant'), mode: f.get('mode'), definitif: Boolean(f.get('definitif')) }, fermerEtDire('Dépense enregistrée.'));
+        });
+    },
+    retirerCout: function (v) { appeler('retirerCout', { id: v }, fermerEtDire('Dépense retirée.')); }
+  };
+  function garderFocus(a, v) {
+    afficher();
+    var b = app.querySelector('[data-a="' + a + '"][data-v="' + v + '"]');
+    if (b) b.focus({ preventScroll: true });
+  }
+
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-a]');
+    if (b && !b.disabled) actions[b.dataset.a](b.dataset.v, b);
+  });
+  document.addEventListener('input', function (ev) {
+    if (ev.target.dataset && ev.target.dataset.b) brouillons[ev.target.dataset.b] = ev.target.value;
+  });
+  // Mise à jour discrète toutes les 60 secondes, seulement si la page est visible et qu'aucune saisie n'est en cours.
+  function rafraichir() { if (E && !refus && !document.hidden && !saisieEnCours() && !(vue.ecran === 'groupe' && !vue.sujet)) appeler('etat', null, null, true); }
+  setInterval(rafraichir, 60000);
+  document.addEventListener('visibilitychange', rafraichir);
+
+  window.addEventListener('beforeinstallprompt', function (ev) {
+    ev.preventDefault();
+    invite = ev;
+    if (E && !saisieEnCours()) afficher();
+  });
+  window.addEventListener('appinstalled', function () { invite = null; if (E && !saisieEnCours()) afficher(); });
+  // Un autre lien ouvert dans le même onglet
+  window.addEventListener('hashchange', function () { if (extraireCle(location.hash) && extraireCle(location.hash) !== CLE) location.reload(); });
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () { /* l'application marche sans */ });
+
+  if (!/^https:\/\/script\.google\.com\/\S+\/exec$/.test(SERVEUR)) { refus = true; erreur('L\'adresse Google manque dans le fichier config.js.'); }
+  else if (!CLE) { refus = true; accesRefuse(); }
+  else {
+    // Les dernières informations connues s'affichent aussitôt, puis sont mises à jour.
+    var garde = dernierEtat();
+    if (garde) { E = garde.etat; memoire = garde.date; afficher(); }
+    appeler('etat', null, null, !!garde);
+  }
+})();
+</script>
+</body>
+</html>

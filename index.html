@@ -138,7 +138,7 @@ dialog::backdrop{background:rgba(20,48,59,.55)}
 <script>
 (function () {
   'use strict';
-  var ECRAN = '2.2';            // version de l'écran
+  var ECRAN = '2.3';            // version de l'écran
   var SERVEUR = String(window.ADRESSE_GOOGLE || '').trim();
   var CLE = trouverCle();
   var E = null;                 // dernier état reçu du serveur
@@ -494,17 +494,24 @@ dialog::backdrop{background:rgba(20,48,59,.55)}
     return '<a class="btn large" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(texte + '\n\nOuvre ton lien personnel pour répondre.') + '">Prévenir le groupe sur WhatsApp</a>';
   }
 
+  /** Options ajoutées depuis le vote précédent de la personne. */
+  function nouvellesOptions(s) { return s.votePrecedent ? s.votePrecedent.nouvelles : []; }
+
   function partieVote(s) {
     if (!bulletin || bulletin.sujet !== s.id || bulletin.tour !== s.tour) {
-      bulletin = { sujet: s.id, tour: s.tour, classement: s.monVote ? s.monVote.classement.slice() : [], impossibles: s.monVote ? s.monVote.impossibles.slice() : [] };
+      var depart = s.monVote || s.votePrecedent || { classement: [], impossibles: [] };
+      bulletin = { sujet: s.id, tour: s.tour, classement: depart.classement.slice(), impossibles: depart.impossibles.slice() };
     }
     var html = '<p class="note"><strong>Le vote est ouvert.</strong> ' + (s.echeance ? 'Il dure jusqu\'au ' + quand(s.echeance, true) + ', ou dès que tout le monde a répondu.' : 'Il se termine quand tout le monde a répondu.') + '</p>';
+    var nouvelles = nouvellesOptions(s);
     if (E.moi.attendu) {
       html += '<p>' + (s.options.length > 1 ? 'Touche les options dans ton ordre de préférence. ' : 'Touche l\'option si elle te convient. ') +
-        'Marque « Impossible pour moi » seulement ce qui t\'empêcherait de venir.</p></section><section aria-label="Mon vote">' + s.options.map(function (o) {
+        'Marque « Impossible pour moi » seulement ce qui t\'empêcherait de venir.</p>' +
+        (s.votePrecedent && !s.monVote ? '<p class="note attention"><strong>Le vote a été relancé.</strong> Ton classement précédent est repris ci-dessous, mais il ne compte pas encore. ' +
+          (nouvelles.length ? 'Place ' + (nouvelles.length > 1 ? 'les options marquées' : 'l\'option marquée') + ' « Nouveau », puis enregistre.' : 'Vérifie-le, puis enregistre.') + '</p>' : '') + '</section><section aria-label="Mon vote">' + s.options.map(function (o) {
           var rang = bulletin.classement.indexOf(o.id), bloquee = bulletin.impossibles.indexOf(o.id) >= 0;
           return '<div class="option' + (bloquee ? ' bloquee' : rang >= 0 ? ' classee' : '') + '"><button class="choisir" data-a="classer" data-v="' + o.id + '" aria-pressed="' + (rang >= 0) + '">' +
-            '<span class="numero">' + (bloquee ? '×' : rang >= 0 ? rang + 1 : '') + '</span><span>' + h(o.libelle) + '</span></button><div class="bas">' +
+            '<span class="numero">' + (bloquee ? '×' : rang >= 0 ? rang + 1 : '') + '</span><span>' + h(o.libelle) + (nouvelles.indexOf(o.id) >= 0 ? ' <span class="appel">Nouveau</span>' : '') + '</span></button><div class="bas">' +
             (o.lien ? '<a target="_blank" rel="noopener noreferrer" href="' + h(o.lien) + '">Voir le lien</a>' : '<span></span>') +
             '<button class="bascule" data-a="bloquer" data-v="' + o.id + '" aria-pressed="' + bloquee + '">Impossible pour moi</button></div></div>';
         }).join('') + '<button class="btn plein large" data-a="voter" data-v="' + s.id + '">' + (s.monVote ? 'Modifier mon vote' : 'Enregistrer mon vote') + '</button>' +
@@ -702,7 +709,13 @@ dialog::backdrop{background:rgba(20,48,59,.55)}
     },
     voter: function (v) {
       var envoi = { sujetId: v, tour: bulletin.tour, classement: bulletin.classement, impossibles: bulletin.impossibles };
-      appeler('voter', envoi, function () { bulletin = null; dire('Vote enregistré.'); });
+      var oubliees = sujet(v).monVote ? [] : sujet(v).options.filter(function (o) {
+        return nouvellesOptions(sujet(v)).indexOf(o.id) >= 0 && envoi.classement.indexOf(o.id) < 0 && envoi.impossibles.indexOf(o.id) < 0;
+      });
+      if (!oubliees.length) return appeler('voter', envoi, function () { bulletin = null; dire('Vote enregistré.'); });
+      ouvrir('Tu n\'as pas classé :', '<ul>' + oubliees.map(function (o) { return '<li><strong>' + h(o.libelle) + '</strong></li>'; }).join('') + '</ul><p>Sans numéro, elle compte comme possible pour toi, sans préférence.</p>', 'Voter ainsi', function () {
+        appeler('voter', envoi, function () { bulletin = null; fenetre.close(); dire('Vote enregistré.'); });
+      });
     },
     jour: function (v) {
       var i = jours.indexOf(v);
@@ -711,7 +724,7 @@ dialog::backdrop{background:rgba(20,48,59,.55)}
     },
     dispos: function () { appeler('dispos', { jours: jours }, function () { jours = null; dire('Tes jours sont enregistrés.'); }); },
     rouvrir: function (v) {
-      demanderMotif('Remettre en discussion ?', 'Le groupe verra ton explication. ' + (sujet(v).etat === 'decide' ? 'La décision actuelle restera dans l\'historique.' : 'Les votes déjà reçus seront abandonnés.'), 'Remettre en discussion', function (f) {
+      demanderMotif('Remettre en discussion ?', 'Le groupe verra ton explication. ' + (sujet(v).etat === 'decide' ? 'La décision actuelle restera dans l\'historique.' : (Number(E.version) >= 2.3 ? 'Il faudra voter de nouveau : chacun retrouvera son classement et n\'aura qu\'à le valider.' : 'Les votes déjà reçus seront abandonnés.')), 'Remettre en discussion', function (f) {
         appeler('rouvrir', { sujetId: v, motif: f.get('motif') }, fermerEtDire('Le sujet est de nouveau en discussion.'));
       });
     },

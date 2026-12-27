@@ -138,7 +138,7 @@ dialog::backdrop{background:rgba(20,48,59,.55)}
 <script>
 (function () {
   'use strict';
-  var ECRAN = '2.0';            // version de l'écran
+  var ECRAN = '2.1';            // version de l'écran
   var SERVEUR = String(window.ADRESSE_GOOGLE || '').trim();
   var CLE = trouverCle();
   var E = null;                 // dernier état reçu du serveur
@@ -478,7 +478,7 @@ dialog::backdrop{background:rgba(20,48,59,.55)}
       (s.reserve ? '<p class="note attention">' + h(s.reserve) + '</p>' + (E.moi.admin ? '<button class="btn large" data-a="leverReserve" data-v="' + s.id + '">Lever la réserve</button>' : '') : '') +
       (s.secours ? '<p>Choix de secours : <strong>' + h(s.secours) + '</strong></p>' + (E.moi.admin ? '<button class="btn large" data-a="secours" data-v="' + s.id + '">Passer au choix de secours</button>' : '') : '') +
       '<p class="doux">Décidé le ' + quand(s.decideLe, true) + '.</p>' +
-      (E.moi.admin ? '<button class="lien" data-a="rouvrir" data-v="' + s.id + '">Remettre ce sujet en discussion</button>' : '<p class="doux">Pour revoir ce choix, écris-le dans la discussion : seul ' + organisateur() + ' peut le rouvrir.</p>') + '</section>' + partieResultat(s);
+      (E.moi.admin ? '<button class="lien" data-a="rouvrir" data-v="' + s.id + '">Remettre ce sujet en discussion</button>' : '<p class="doux">Pour revoir ce choix, écris-le dans la discussion : seul ' + organisateur() + ' peut le rouvrir.</p>') + '</section>' + partieResultat(s) + partieSuppression(s);
   }
 
   function partieResultat(s) {
@@ -498,7 +498,7 @@ dialog::backdrop{background:rgba(20,48,59,.55)}
     if (!bulletin || bulletin.sujet !== s.id || bulletin.tour !== s.tour) {
       bulletin = { sujet: s.id, tour: s.tour, classement: s.monVote ? s.monVote.classement.slice() : [], impossibles: s.monVote ? s.monVote.impossibles.slice() : [] };
     }
-    var html = '<p class="note">' + (s.echeance ? 'Vote ouvert jusqu\'au ' + quand(s.echeance, true) + ', ou dès que tout le monde a répondu.' : 'Le vote se termine quand tout le monde a répondu.') + '</p>';
+    var html = '<p class="note"><strong>Le vote est ouvert.</strong> ' + (s.echeance ? 'Il dure jusqu\'au ' + quand(s.echeance, true) + ', ou dès que tout le monde a répondu.' : 'Il se termine quand tout le monde a répondu.') + '</p>';
     if (E.moi.attendu) {
       html += '<p>' + (s.options.length > 1 ? 'Touche les options dans ton ordre de préférence. ' : 'Touche l\'option si elle te convient. ') +
         'Marque « Impossible pour moi » seulement ce qui t\'empêcherait de venir.</p></section><section aria-label="Mon vote">' + s.options.map(function (o) {
@@ -517,12 +517,13 @@ dialog::backdrop{background:rgba(20,48,59,.55)}
   }
 
   function partieDiscussion(s) {
-    var html = (s.info ? '<p class="note attention">' + h(s.info) + '</p>' : '') + '</section><div class="cote"><div>';
+    var html = '<p class="note"><strong>On discute, le vote n\'est pas ouvert.</strong> ' + (s.type === 'dates' ? 'Indique seulement tes jours impossibles.' : 'Donne ton avis dans la discussion et ajoute une option s\'il en manque une. Tu choisiras quand le vote sera lancé.') + '</p>' +
+      (s.info ? '<p class="note attention">' + h(s.info) + '</p>' : '') + '</section><div class="cote"><div>';
     if (s.type === 'dates') html += partieDates();
     else {
-      html += '<section class="bloc"><h2>Options proposées</h2>' + (s.options.length ? '<ul>' + s.options.map(function (o) {
+      html += '<section class="bloc"><h2>Options du futur vote</h2>' + (s.options.length ? '<ul>' + s.options.map(function (o) {
         return '<li class="puce rang"><span>' + h(o.libelle) + (o.lien ? '<br><a target="_blank" rel="noopener noreferrer" href="' + h(o.lien) + '">Voir le lien</a>' : '') +
-          (o.auteur ? '<br><span class="doux">Proposé par ' + h(o.auteur) + '</span>' : '') + '</span><button class="lien" data-a="retirerOption" data-s="' + s.id + '" data-v="' + o.id + '" aria-label="Retirer ' + h(o.libelle) + '">Retirer</button></li>';
+          (o.auteur ? '<br><span class="doux">Proposé par ' + h(o.auteur) + '</span>' : '') + '</span>' + (E.moi.admin ? '<button class="lien" data-a="retirerOption" data-s="' + s.id + '" data-v="' + o.id + '" aria-label="Retirer ' + h(o.libelle) + '">Retirer</button>' : '') + '</li>';
       }).join('') + '</ul>' : '<p class="doux">Aucune option pour l\'instant.</p>') +
         '<button class="btn large espace" data-a="option" data-v="' + s.id + '">Ajouter une option</button></section>';
     }
@@ -541,7 +542,13 @@ dialog::backdrop{background:rgba(20,48,59,.55)}
     } else {
       html += '<section class="bloc"><h2>Et ensuite ?</h2><p class="doux">Donne ton avis dans la discussion. Quand chacun a pu s\'exprimer, ' + organisateur() + ' lance le vote. ' + duree + '</p></section>';
     }
-    return html + partieResultat(s);
+    return html + partieResultat(s) + partieSuppression(s);
+  }
+
+  /** Les sujets calculés (dates, date limite) ne se suppriment pas. */
+  function partieSuppression(s) {
+    return E.moi.admin && s.type !== 'dates' && s.type !== 'engagement' && Number(E.version) >= 2.1
+      ? '<section class="bloc"><button class="lien" data-a="supprimerSujet" data-v="' + s.id + '">Supprimer ce sujet</button></section>' : '';
   }
 
   function partieDates() {
@@ -658,7 +665,7 @@ dialog::backdrop{background:rgba(20,48,59,.55)}
         });
         return;
       }
-      ouvrir('Ajouter une option', '<label>Option<input type="text" name="libelle" maxlength="160" required placeholder="Ex. : Appartement 8 couchages, 640 €"></label><label>Lien, si tu en as un<input type="url" name="lien" maxlength="500" placeholder="https://"></label>', 'Ajouter', function (f) {
+      ouvrir('Ajouter une option', '<label>Option<input type="text" name="libelle" maxlength="160" required placeholder="Ex. : Appartement 8 couchages, 640 €"></label><label>Lien, si tu en as un<input type="url" name="lien" maxlength="500" placeholder="https://"></label>' + (E.moi.admin ? '' : '<p class="doux">Elle s\'ajoute aux choix du futur vote, ce n\'est pas un vote. Ensuite, seul ' + organisateur() + ' peut la retirer.</p>'), 'Ajouter', function (f) {
         appeler('option', { sujetId: v, libelle: f.get('libelle'), lien: f.get('lien') }, fermerEtDire('Option ajoutée.'));
       });
     },
@@ -717,6 +724,13 @@ dialog::backdrop{background:rgba(20,48,59,.55)}
       var s = sujet(v);
       demanderMotif('Passer au choix de secours ?', '« ' + h(s.secours) + ' » remplacera « ' + h(s.decision) + ' ».', 'Changer', function (f) {
         appeler('secours', { sujetId: v, attendu: s.decision, motif: f.get('motif') }, fermerEtDire('Le choix de secours est retenu.'));
+      });
+    },
+    supprimerSujet: function (v) {
+      var s = sujet(v);
+      ouvrir('Supprimer ce sujet ?', '<p><strong>' + h(s.titre) + '</strong></p><p>Le sujet disparaîtra pour tout le monde, avec ' + pluriel(s.options.length, 'option') + ' et ' + pluriel(s.messages.length, 'message') +
+        (s.decision ? '. La décision « ' + h(s.decision) + ' » sera retirée' : '') + '. C\'est définitif : seule une ligne restera dans l\'historique.</p>', 'Supprimer', function () {
+        appeler('supprimerSujet', { sujetId: v }, fermerEtDire('Sujet supprimé.'));
       });
     },
     nouveauSujet: function () {

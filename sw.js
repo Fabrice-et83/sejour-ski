@@ -1,6 +1,6 @@
 // Garde l'écran de l'application pour l'ouvrir même avec un réseau faible. Les données ne passent jamais par ici.
 var PREFIXE = 'sejour-ski-';
-var COPIE = PREFIXE + '2.3';
+var COPIE = PREFIXE + '2.5';
 var FICHIERS = ['./', 'config.js', 'manifest.webmanifest', 'icone-180.png', 'icone-192.png', 'icone-512.png', 'icone-512-pleine.png'];
 
 self.addEventListener('install', function (ev) {
